@@ -1,0 +1,25 @@
+name: timescaledb-stack
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${TIMESCALE_DB:-tsdb}
+      POSTGRES_USER: ${TIMESCALE_USER:-tsuser}
+      POSTGRES_PASSWORD: ${TIMESCALE_PASSWORD:-tspass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  timescale-data:
+
