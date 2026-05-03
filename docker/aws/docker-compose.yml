@@ -1,0 +1,29 @@
+name: aws-localstack-stack
+
+services:
+  localstack:
+    image: ${LOCALSTACK_IMAGE:-localstack/localstack:3.8}
+    container_name: localstack
+    restart: unless-stopped
+    environment:
+      ACTIVATE_PRO: 0
+      SERVICES: s3,kinesis,dynamodb,lambda,iam,logs
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      DEBUG: ${LOCALSTACK_DEBUG:-0}
+      LAMBDA_EXECUTOR: docker-reuse
+      LAMBDA_DOCKER_NETWORK: aws-localstack-net
+      DOCKER_HOST: unix:///var/run/docker.sock
+    ports:
+      - "${LOCALSTACK_PORT:-4566}:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - localstack-data:/var/lib/localstack
+    networks:
+      - aws-localstack-net
+
+volumes:
+  localstack-data:
+
+networks:
+  aws-localstack-net:
+    name: aws-localstack-net

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.context.annotation.Profile;
@@ -29,11 +30,12 @@ public class QdrantSupportClient {
 
     public void upsert(String collectionName, String pointId, String sourceText, Map<String, Object> payload) {
         ensureCollection(collectionName);
+        String qdrantPointId = toQdrantPointId(collectionName, pointId);
         restClient.put()
                 .uri("/collections/{collection}/points?wait=true", collectionName)
                 .body(Map.of(
                         "points", List.of(Map.of(
-                                "id", pointId,
+                                "id", qdrantPointId,
                                 "vector", vectorize(sourceText),
                                 "payload", payload
                         ))
@@ -44,10 +46,11 @@ public class QdrantSupportClient {
 
     public Optional<Map<String, Object>> findPayloadById(String collectionName, String pointId) {
         ensureCollection(collectionName);
+        String qdrantPointId = toQdrantPointId(collectionName, pointId);
         Map<?, ?> response;
         try {
             response = restClient.get()
-                    .uri("/collections/{collection}/points/{id}?with_payload=true", collectionName, pointId)
+                    .uri("/collections/{collection}/points/{id}?with_payload=true", collectionName, qdrantPointId)
                     .retrieve()
                     .body(Map.class);
         } catch (HttpClientErrorException.NotFound exception) {
@@ -135,6 +138,17 @@ public class QdrantSupportClient {
             return Optional.of(typedPayload);
         }
         return Optional.empty();
+    }
+
+    static String toQdrantPointId(String collectionName, String pointId) {
+        if (pointId == null || pointId.isBlank()) {
+            throw new IllegalArgumentException("Qdrant point ID must not be blank");
+        }
+        try {
+            return UUID.fromString(pointId).toString();
+        } catch (IllegalArgumentException ignored) {
+            return UUID.nameUUIDFromBytes((collectionName + ":" + pointId).getBytes(StandardCharsets.UTF_8)).toString();
+        }
     }
 
     private List<Double> vectorize(String value) {
