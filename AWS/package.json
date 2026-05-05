@@ -19,7 +19,7 @@
     "@aws-sdk/client-lambda": "^3.815.0",
     "@aws-sdk/client-s3": "^3.815.0",
     "@aws-sdk/lib-dynamodb": "^3.815.0",
-    "adm-zip": "^0.5.16",
+    "archiver": "^7.0.1",
     "esbuild": "^0.25.4"
   }
 }

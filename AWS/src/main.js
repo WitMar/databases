@@ -1,7 +1,8 @@
+const { createWriteStream } = require("node:fs");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
-const AdmZip = require("adm-zip");
+const archiver = require("archiver");
 const esbuild = require("esbuild");
 const { PutObjectCommand, CreateBucketCommand, ListBucketsCommand, PutBucketNotificationConfigurationCommand } = require("@aws-sdk/client-s3");
 const { CreateStreamCommand, DescribeStreamSummaryCommand, ListStreamsCommand } = require("@aws-sdk/client-kinesis");
@@ -82,9 +83,18 @@ async function bundleLambda(lambdaSpec) {
 	minify: false
   });
 
-  const zip = new AdmZip();
-  zip.addLocalFile(outputFile, "", "index.js");
-  zip.writeZip(zipPath);
+  await new Promise((resolve, reject) => {
+	const output = createWriteStream(zipPath);
+	const archive = archiver("zip", { zlib: { level: 9 } });
+
+	output.on("close", resolve);
+	output.on("error", reject);
+	archive.on("error", reject);
+	archive.pipe(output);
+	archive.file(outputFile, { name: "index.js" });
+	archive.finalize().catch(reject);
+  });
+
   console.log(`[setup] Bundled ${lambdaSpec.name} -> ${zipPath}`);
   return zipPath;
 }
